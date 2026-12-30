@@ -2,7 +2,7 @@
 
 当前版本：**1.0**
 
-面向 **骁龙 8 Elite / 8 Elite Gen 5（SM8850 / SM8750 / SM8750P）** 与 ColorOS / 一加系统的性能调度模块 + 配置 App。
+面向 **骁龙 8 Elite / 8 Elite Gen 5（SM8850 / SM8750 / SM8750P）** 的性能调度模块 + 配置 App。
 
 > 本项目需要 **Root（Magisk / KernelSU / APatch）**，最低 Android 14（API 34），仅适配上述 SoC；其他机型刷入时脚本会直接中止。
 
