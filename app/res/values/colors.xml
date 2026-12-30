@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Miuix 浅色配色（HyperOS 风格：白底留白、纯白卡片、小米蓝强调） -->
+    <color name="bg">#FFF7F7F7</color>
+    <color name="card">#FFFFFFFF</color>
+    <color name="panel">#FFF0F0F0</color>
+    <color name="segment_bg">#FFF0F0F0</color>
+    <color name="segment_on">#FFFFFFFF</color>
+    <color name="ios_switch_on">#FF34C759</color>
+    <color name="ios_switch_off">#FFE9E9EA</color>
+
+    <color name="text">#FF000000</color>
+    <color name="sub">#99000000</color>
+    <color name="muted">#FF8C93B0</color>
+    <color name="accent">#FF3482FF</color>
+    <color name="accent_dark">#FF236FE0</color>
+    <color name="accent_soft">#FFEAF2FF</color>
+    <color name="green">#FF13A15A</color>
+    <color name="green_soft">#FFE6F6EC</color>
+    <!-- 首页生效状态卡（参考 Miuix StatusCard：浅绿底 + 绿色对勾水印） -->
+    <color name="status_card_bg">#FFDFFAE4</color>
+    <color name="status_check">#FF36D167</color>
+    <color name="status_chip_bg">#CCFFFFFF</color>
+    <color name="status_chip_text">#FF1B5E20</color>
+    <color name="red">#FFE94634</color>
+    <color name="red_soft">#FFFDF6F4</color>
+    <color name="amber">#FFC97A00</color>
+    <color name="amber_soft">#FFFFF4E0</color>
+    <color name="chip_bg">#FFF0F0F0</color>
+    <color name="check_stroke">#FFD9D9D9</color>
+    <color name="check_mark">#FFFFFFFF</color>
+    <color name="ripple">#14000000</color>
+
+</resources>

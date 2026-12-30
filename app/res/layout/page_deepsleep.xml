@@ -1,0 +1,219 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipToPadding="false"
+    android:overScrollMode="never"
+    android:paddingBottom="104dp"
+    android:scrollbars="none">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingLeft="16dp"
+        android:paddingTop="18dp"
+        android:paddingRight="16dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:id="@+id/ds_back"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:layout_marginLeft="-8dp"
+                android:clickable="true"
+                android:contentDescription="返回"
+                android:focusable="true"
+                android:padding="7dp"
+                android:src="@drawable/ic_back" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:letterSpacing="0.01"
+                    android:text="深度睡眠"
+                    android:textColor="@color/text"
+                    android:textSize="24sp"
+                    android:textStyle="bold" />
+
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- 总开关 + 状态 -->
+        <com.egsc.scheduler.GlassCard
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="熄屏进入 Doze"
+                        android:textColor="@color/text"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:text="熄屏且未充电满 60 秒把系统压进深度空闲，亮屏、插电或游戏在前台立即撤销"
+                        android:textColor="@color/sub"
+                        android:textSize="11.5sp" />
+                </LinearLayout>
+
+                <com.egsc.scheduler.IosSwitch
+                    android:id="@+id/ds_switch"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="8dp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/ds_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_panel"
+                android:lineSpacingExtra="2dp"
+                android:padding="11dp"
+                android:text="当前已关闭"
+                android:textColor="@color/sub"
+                android:textSize="11.5sp" />
+        </com.egsc.scheduler.GlassCard>
+
+        <!-- Doze 白名单（永久豁免） -->
+        <com.egsc.scheduler.GlassCard
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Doze 白名单"
+                android:textColor="@color/text"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:lineSpacingExtra="2dp"
+                android:text="永久豁免（等同系统「无限制」）：写入系统 Doze 白名单，深度睡眠与平时都不受 Doze 限制，可继续后台运行、收消息。默认已加入微信、QQ（已安装时），关闭深度睡眠也会保留这些豁免。"
+                android:textColor="@color/sub"
+                android:textSize="11.5sp" />
+
+            <LinearLayout
+                android:id="@+id/ds_white_list"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="vertical" />
+
+            <TextView
+                android:id="@+id/ds_white_add"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_btn_ghost"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingTop="11dp"
+                android:paddingBottom="11dp"
+                android:text="＋ 添加应用"
+                android:textColor="@color/accent"
+                android:textSize="12.5sp"
+                android:textStyle="bold" />
+        </com.egsc.scheduler.GlassCard>
+
+        <!-- 推送白名单（深睡期间临时加白） -->
+        <com.egsc.scheduler.GlassCard
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="推送白名单"
+                android:textColor="@color/text"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:lineSpacingExtra="2dp"
+                android:text="熄屏后仍要收消息的应用：仅在深度睡眠收口期间临时加入系统 Doze 白名单，亮屏或退出时自动撤销，不会永久改动系统白名单。"
+                android:textColor="@color/sub"
+                android:textSize="11.5sp" />
+
+            <LinearLayout
+                android:id="@+id/ds_push_list"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="vertical" />
+
+            <TextView
+                android:id="@+id/ds_push_add"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_btn_ghost"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingTop="11dp"
+                android:paddingBottom="11dp"
+                android:text="＋ 添加应用"
+                android:textColor="@color/accent"
+                android:textSize="12.5sp"
+                android:textStyle="bold" />
+        </com.egsc.scheduler.GlassCard>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="4dp"
+            android:layout_marginTop="14dp"
+            android:layout_marginRight="4dp"
+            android:lineSpacingExtra="2dp"
+            android:text="深度睡眠不冻结任何进程，也不改 CPU 频率与调速器；熄屏 20 秒准备白名单、满 60 秒且保护检查通过后请求深度空闲，之后按 1 / 5 / 30 / 60 分钟复查、掉出即重新收口。闹钟/提醒临近、游戏在前台、正在播放媒体、通话 / 导航 / 热点 / 投屏时不收口；默认短信应用与正在播放的媒体会在深睡期间临时加白、退出自动撤销。首次开启时 Doze 白名单按本机已安装的通讯 / 音乐 / 健康 / 闹钟 / 电话 / 信息 / 联系人 / 日历等应用生成，默认包含微信与 QQ（已安装时），可自行增删。"
+            android:textColor="@color/sub"
+            android:textSize="11sp" />
+    </LinearLayout>
+</ScrollView>

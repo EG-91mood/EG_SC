@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">EG_SC</string>
+    <string name="keepalive_label">EG_SC 后台保活</string>
+    <string name="accessibility_desc">用于提升 EG_SC 配置应用的后台存活优先级，并读取窗口列表与包名识别前台主应用；不读取屏幕内容、不执行任何操作。</string>
+
+    <!-- 仿 iOS 字体：Inter（SF Pro 风格）负责拉丁字母与数字，中文回退到系统字体 -->
+    <style name="AppTextView" parent="@android:style/Widget.Material.TextView">
+        <item name="android:fontFamily">@font/ios_text</item>
+    </style>
+
+    <style name="AppEditText" parent="@android:style/Widget.Material.EditText">
+        <item name="android:fontFamily">@font/ios_text</item>
+    </style>
+
+    <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:colorBackground">@color/bg</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:textColorPrimary">@color/text</item>
+        <item name="android:textColorSecondary">@color/sub</item>
+        <item name="android:fontFamily">@font/ios_text</item>
+        <item name="android:textViewStyle">@style/AppTextView</item>
+        <item name="android:editTextStyle">@style/AppEditText</item>
+        <item name="android:alertDialogTheme">@style/EgDialog</item>
+        <item name="android:windowContentTransitions">false</item>
+    </style>
+
+    <style name="EgDialog" parent="@android:style/Theme.Material.Light.Dialog.Alert">
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:textColorPrimary">@color/text</item>
+        <item name="android:textColorSecondary">@color/sub</item>
+        <item name="android:windowBackground">@drawable/bg_dialog</item>
+        <item name="android:windowIsFloating">true</item>
+        <item name="android:fontFamily">@font/ios_text</item>
+        <item name="android:textViewStyle">@style/AppTextView</item>
+    </style>
+</resources>

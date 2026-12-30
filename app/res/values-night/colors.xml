@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Miuix 深色配色（纯黑页面底、#242424 卡片、小米蓝强调） -->
+    <color name="bg">#FF000000</color>
+    <color name="card">#FF242424</color>
+    <color name="panel">#FF2D2D2D</color>
+    <color name="segment_bg">#FF2D2D2D</color>
+    <color name="segment_on">#FF434343</color>
+    <color name="ios_switch_on">#FF30D158</color>
+    <color name="ios_switch_off">#FF39393D</color>
+
+    <color name="text">#FFF2F2F2</color>
+    <color name="sub">#99FFFFFF</color>
+    <color name="muted">#FF787E96</color>
+    <color name="accent">#FF4788FF</color>
+    <color name="accent_dark">#FF6FA8FF</color>
+    <color name="accent_soft">#FF2B3B54</color>
+    <color name="green">#FF34C77B</color>
+    <color name="green_soft">#FF12291E</color>
+    <!-- 首页生效状态卡（深色：深绿底 + 绿色对勾水印） -->
+    <color name="status_card_bg">#FF1A3825</color>
+    <color name="status_check">#FF36D167</color>
+    <color name="status_chip_bg">#33FFFFFF</color>
+    <color name="status_chip_text">#FF81C784</color>
+    <color name="red">#FFF12522</color>
+    <color name="red_soft">#FF2E0603</color>
+    <color name="amber">#FFF5A623</color>
+    <color name="amber_soft">#FF33260F</color>
+    <color name="chip_bg">#FF2D2D2D</color>
+    <color name="check_stroke">#FF404040</color>
+    <color name="check_mark">#FFFFFFFF</color>
+    <color name="ripple">#26FFFFFF</color>
+
+</resources>
