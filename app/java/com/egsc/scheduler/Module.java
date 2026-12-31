@@ -124,22 +124,4 @@ public final class Module {
         return RootShell.exec(cmd, 25);
     }
 
-    /** 同步接管方式到模块目录：third = 第三方接管，app = 本 App；供守护/开机脚本跳过自动调度 */
-    public static RootShell.Result setTakeoverFlag(String takeover) {
-        String v = "third".equals(takeover) ? "third" : "app";
-        String cmd = "mkdir -p /data/adb/EG_SC;"
-                + " echo '" + v + "' > /data/adb/EG_SC/takeover.tmp 2>/dev/null;"
-                + " mv -f /data/adb/EG_SC/takeover.tmp /data/adb/EG_SC/takeover 2>/dev/null;"
-                + " chmod 644 /data/adb/EG_SC/takeover 2>/dev/null";
-        return RootShell.exec(cmd, 8);
-    }
-
-    /** 第三方接管时停止日用静止守护（若正在静止会先恢复当前日用配置） */
-    public static RootShell.Result stopIdle() {
-        String cmd = "MOD=" + DIR + ";"
-                + " [ -f $MOD/egsc_idle.sh ] || exit 0;"
-                + " sh $MOD/egsc_idle.sh stop >/dev/null 2>&1";
-        return RootShell.exec(cmd, 12);
-    }
-
 }

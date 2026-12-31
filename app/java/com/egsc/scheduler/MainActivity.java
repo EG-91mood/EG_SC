@@ -139,9 +139,6 @@ public class MainActivity extends ComponentActivity {
     private final Map<String, Apps.Entry> appIndex = new HashMap<>();
     private Map<String, String> rulesCache = new HashMap<>();
     private View[] globalChips;
-    private LinearLayout segTakeoverApp, segTakeoverThird;
-    private TextView segTakeoverAppTitle, segTakeoverAppSub, segTakeoverThirdTitle, segTakeoverThirdSub;
-    private TextView homeTakeoverDesc, appsTakeoverTip;
     private LinearLayout appsSelBar;
     private TextView appsSelCount, appsSelAll, appsSelRemove, appsSelCancel;
     private int selMode = SEL_NONE;
@@ -389,7 +386,7 @@ public class MainActivity extends ComponentActivity {
         }
         ensureAutoService();
         // 无障碍保护的检测/自愈由模块守护 egsc_guard.sh 负责，App 打开时不再检查
-        if (rootOk && !Store.isThirdPartyTakeover(this)) {
+        if (rootOk) {
             runBg(new Runnable() {
                 @Override
                 public void run() {
@@ -611,9 +608,6 @@ public class MainActivity extends ComponentActivity {
         } else if (!info.present) {
             homeModeName.setText("无模块");
             homeModeDesc.setText("未检测到 EG_SC 模块，请先在 Magisk/KernelSU 刷入");
-        } else if (Store.isThirdPartyTakeover(this)) {
-            homeModeName.setText("第三方接管");
-            homeModeDesc.setText("EG_SC 自动切档已停用 · 由 Scene 等第三方调度接管");
         } else {
             String prof = Store.getAppliedProfile(this);
             if ("game".equals(prof)) {
@@ -637,54 +631,6 @@ public class MainActivity extends ComponentActivity {
 
         if (globalChips != null) updateGlobalHeader();
         updateAutoUi();
-        updateTakeoverUi();
-    }
-
-    /** 刷新「接管方式」分段卡片：本 App 自动接管 / 第三方（Scene 等）接管 */
-    private void updateTakeoverUi() {
-        boolean third = Store.isThirdPartyTakeover(this);
-        if (segTakeoverApp != null && segTakeoverThird != null) {
-            segTakeoverApp.setBackgroundResource(!third ? R.drawable.bg_seg_on : android.R.color.transparent);
-            segTakeoverThird.setBackgroundResource(third ? R.drawable.bg_seg_on : android.R.color.transparent);
-            segTakeoverAppTitle.setTextColor(getColor(!third ? R.color.accent : R.color.sub));
-            segTakeoverAppSub.setTextColor(getColor(!third ? R.color.sub : R.color.muted));
-            segTakeoverThirdTitle.setTextColor(getColor(third ? R.color.accent : R.color.sub));
-            segTakeoverThirdSub.setTextColor(getColor(third ? R.color.sub : R.color.muted));
-        }
-        if (homeTakeoverDesc != null) {
-            homeTakeoverDesc.setText(third
-                    ? "第三方接管：停用本 App 的自动切档、游戏配置与日用静止，应用规则不再生效；档位交给 Scene 等第三方调度（刷新率、耗电统计、深度睡眠仍可使用）。"
-                    : "本 App 接管：自动识别前台应用，游戏走游戏配置、指定应用走单独档位、其他走全局默认。");
-        }
-        if (appsTakeoverTip != null) {
-            appsTakeoverTip.setVisibility(third ? View.VISIBLE : View.GONE);
-        }
-    }
-
-    /** 切换接管方式：同步到模块标记文件；第三方模式停用静止守护并还原 GPU Boost */
-    private void setTakeoverMode(final String mode) {
-        if (mode == null) return;
-        if (mode.equals(Store.getTakeover(this))) return;
-        final boolean third = Store.TAKEOVER_THIRD.equals(mode);
-        Store.setTakeover(this, mode);
-        updateTakeoverUi();
-        applyInfoUi();
-        refreshSettings();
-        runBg(new Runnable() {
-            @Override
-            public void run() {
-                try {
-                    Module.setTakeoverFlag(Store.getTakeover(MainActivity.this));
-                    if (third) {
-                        Module.stopIdle();
-                        GpuBoost.restore();
-                    }
-                } catch (Throwable ignored) {
-                }
-            }
-        });
-        AutoSwitchService.reevaluate(this);
-        toast(third ? "已切换为第三方接管：停用自动切档" : "已切换为本 App 接管：恢复自动切档");
     }
 
     private void updateBaseUi(String baseName) {
@@ -702,10 +648,6 @@ public class MainActivity extends ComponentActivity {
     }
 
     private void updateAutoUi() {
-        if (Store.isThirdPartyTakeover(this)) {
-            if (homePermCard != null) homePermCard.setVisibility(View.GONE);
-            return;
-        }
         boolean usage = Perms.hasUsageAccess(this);
         if (homePermCard != null) {
             homePermCard.setVisibility(usage ? View.GONE : View.VISIBLE);
@@ -858,27 +800,6 @@ public class MainActivity extends ComponentActivity {
             }
         });
 
-        // 接管方式：本 App / 第三方（Scene 等）
-        segTakeoverApp = (LinearLayout) pageHome.findViewById(R.id.home_takeover_app);
-        segTakeoverThird = (LinearLayout) pageHome.findViewById(R.id.home_takeover_third);
-        segTakeoverAppTitle = (TextView) pageHome.findViewById(R.id.home_takeover_app_title);
-        segTakeoverAppSub = (TextView) pageHome.findViewById(R.id.home_takeover_app_sub);
-        segTakeoverThirdTitle = (TextView) pageHome.findViewById(R.id.home_takeover_third_title);
-        segTakeoverThirdSub = (TextView) pageHome.findViewById(R.id.home_takeover_third_sub);
-        homeTakeoverDesc = (TextView) pageHome.findViewById(R.id.home_takeover_desc);
-        segTakeoverApp.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                setTakeoverMode(Store.TAKEOVER_APP);
-            }
-        });
-        segTakeoverThird.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                setTakeoverMode(Store.TAKEOVER_THIRD);
-            }
-        });
-
         // 日用全局默认模式（日用配置已统一，四档均可选）
         final int[] chipIds = {R.id.chip_global_ps, R.id.chip_global_bal,
                 R.id.chip_global_perf, R.id.chip_global_fast};
@@ -899,7 +820,6 @@ public class MainActivity extends ComponentActivity {
 
     private void bindApps() {
         searchApps = (EditText) pageApps.findViewById(R.id.apps_search);
-        appsTakeoverTip = (TextView) pageApps.findViewById(R.id.apps_takeover_tip);
         appsList = (ListView) pageApps.findViewById(R.id.apps_list);
 
         appsSelBar = (LinearLayout) pageApps.findViewById(R.id.apps_sel_bar);
@@ -1118,36 +1038,8 @@ public class MainActivity extends ComponentActivity {
         applyInfoUi();
         refreshSettings();
         if (tab == 1) refreshAppRows();
-        if (Store.isThirdPartyTakeover(this)) {
-            applyManualGlobalMode(mode);
-        } else {
-            AutoSwitchService.reevaluate(this);
-        }
+        AutoSwitchService.reevaluate(this);
         toast("日用全局默认已设为：" + Store.modeName(mode));
-    }
-
-    /** 第三方接管时的全局基础档：不恢复自动切档，只把用户手动选择的档位应用一次 */
-    private void applyManualGlobalMode(final String mode) {
-        runBg(new Runnable() {
-            @Override
-            public void run() {
-                final RootShell.Result r = Module.applyMode(mode, "daily", false);
-                final boolean ok = r.ok() && !r.output.contains("NO_MODULE");
-                if (ok) {
-                    Store.setApplied(MainActivity.this, mode);
-                    Store.setAppliedProfile(MainActivity.this, "daily");
-                    Store.setAppliedApp(MainActivity.this, "");
-                }
-                runOnUiThread(new Runnable() {
-                    @Override
-                    public void run() {
-                        applyInfoUi();
-                        refreshSettings();
-                        if (!ok) toast("切换失败：" + firstLine(r.output));
-                    }
-                });
-            }
-        });
     }
 
     private void updateGlobalHeader() {
@@ -2777,14 +2669,8 @@ public class MainActivity extends ComponentActivity {
             setAppsVal.setTextColor(getColor(apps ? R.color.green : R.color.amber));
         }
 
-        boolean third = Store.isThirdPartyTakeover(this);
-        if (third) {
-            setServiceVal.setText("第三方接管中");
-            setServiceVal.setTextColor(getColor(R.color.amber));
-        } else {
-            setServiceVal.setText(AutoSwitchService.RUNNING ? "运行中" : "已开启");
-            setServiceVal.setTextColor(getColor(R.color.green));
-        }
+        setServiceVal.setText(AutoSwitchService.RUNNING ? "运行中" : "已开启");
+        setServiceVal.setTextColor(getColor(R.color.green));
 
         String applied = Store.getApplied(this);
         String app = Store.getAppliedApp(this);
@@ -2795,7 +2681,6 @@ public class MainActivity extends ComponentActivity {
         sb.append(Store.modeName(appliedProfile, info.base, applied));
         if (!app.isEmpty()) sb.append(" · ").append(appLabel(app));
         sb.append("\n当前配置：").append(info.variant);
-        sb.append("\n接管方式：").append(third ? "第三方（Scene 等）" : "本 App");
         sb.append("\nRoot：").append(rootOk ? "正常" : "未检测到");
         if (suPath != null && !suPath.isEmpty()) sb.append("（su = ").append(suPath).append("）");
         setAppliedVal.setText(sb.toString());

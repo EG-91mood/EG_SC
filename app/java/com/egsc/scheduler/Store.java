@@ -414,23 +414,6 @@ public final class Store {
                 .putStringSet("excluded_games", excluded).apply();
     }
 
-    // ---------- 接管方式：app = 本 App 自动接管；third = 第三方（Scene 等）接管 ----------
-    public static final String TAKEOVER_APP = "app";
-    public static final String TAKEOVER_THIRD = "third";
-
-    public static String getTakeover(Context c) {
-        String v = sp(c).getString("takeover", TAKEOVER_APP);
-        return TAKEOVER_THIRD.equals(v) ? TAKEOVER_THIRD : TAKEOVER_APP;
-    }
-
-    public static void setTakeover(Context c, String v) {
-        sp(c).edit().putString("takeover", TAKEOVER_THIRD.equals(v) ? TAKEOVER_THIRD : TAKEOVER_APP).apply();
-    }
-
-    public static boolean isThirdPartyTakeover(Context c) {
-        return TAKEOVER_THIRD.equals(getTakeover(c));
-    }
-
     // ---------- 主题：默认浅色 ----------
     public static boolean isDarkTheme(Context c) {
         return sp(c).getBoolean("theme_dark", false);

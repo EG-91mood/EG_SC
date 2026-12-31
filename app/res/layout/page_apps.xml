@@ -31,21 +31,6 @@
             android:textSize="12.5sp" />
     </LinearLayout>
 
-    <TextView
-        android:id="@+id/apps_takeover_tip"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginLeft="16dp"
-        android:layout_marginTop="8dp"
-        android:layout_marginRight="16dp"
-        android:background="@drawable/bg_panel"
-        android:lineSpacingExtra="2dp"
-        android:padding="12dp"
-        android:text="第三方接管中：应用规则与游戏配置暂不生效，切回「本 App 接管」后恢复。"
-        android:textColor="@color/sub"
-        android:textSize="11.5sp"
-        android:visibility="gone" />
-
     <LinearLayout
         android:id="@+id/apps_sel_bar"
         android:layout_width="match_parent"
