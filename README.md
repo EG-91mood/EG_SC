@@ -14,7 +14,7 @@ EG_SC 由 Magisk / KernelSU / APatch 模块和内置 Android App 组成：模块
 | --- | --- |
 | 日用调度 | 省电 / 均衡 / 性能 / 极速四档，支持 WALT 与 Conservative 两套调度器配置 |
 | 游戏调度 | 通用版 / ColorOS 版两套游戏配置，支持限频风驰、原版增强风驰、原版 Walt 调度、性能拉满等档位 |
-| 接管方式 | **刷入时选择**：本 App 接管（按前台应用自动切档）或 Scene 接管（生成 `/data/powercfg.sh`，由 Scene 切换日用档位） |
+| 接管方式 | **刷入时选择**：本 App 接管（按前台应用自动切档）或 Scene 接管（生成 `/data/powercfg.sh`，由 Scene 切换档位；前台为游戏时套用游戏配置，其他应用套用日用配置） |
 | 应用规则 | 游戏列表、其他应用指定档位、全局默认；同模式应用之间切换不重复执行调度 |
 | 自动接管 | 常驻服务识别前台主应用（忽略小窗 / 画中画 / 输入法 / 系统窗口），按应用规则 / 游戏配置 / 全局默认自动切档；支持失败重试与开机补写 |
 | 耗电统计 | 模块守护独立采样（App 未运行也记录），按应用统计时长、功耗、温度与占比，支持历史记录、放电记录与 7 天轮转日志 |
@@ -39,9 +39,9 @@ EG_SC 由 Magisk / KernelSU / APatch 模块和内置 Android App 组成：模块
   - EG_SC App 根据前台应用、应用规则、游戏配置和全局默认自动切档
   - 清理 `/data/powercfg.sh` 与 `/data/powercfg.json`，避免 Scene 同时切档
 - 音量下键：**Scene 接管**
-  - 生成 `/data/powercfg.sh` 与 `/data/powercfg.json`，Scene 可通过 `sh /data/powercfg.sh <mode>` 切换 EG_SC 日用档位
+  - 生成 `/data/powercfg.sh` 与 `/data/powercfg.json`，Scene 可通过 `sh /data/powercfg.sh <mode>` 切换 EG_SC 档位：前台为游戏时按游戏配置应用，其他应用按日用配置应用
   - 模式映射：`powersave / balance / performance / fast` 原样应用；`init / auto → balance`；`pedestal → performance`
-  - 停用本 App 的自动切档、应用规则与游戏配置；通知与首页显示「Scene 接管」
+  - 停用本 App 的自动切档与应用规则；档位切换完全由 Scene 下发，通知与首页显示「Scene 接管」
   - 刷新率管理、耗电统计、深度睡眠、日用静止与 GPU Boost 保持仍照常工作
 
 > 接管方式与游戏配置版本都会持久化在 `/data/adb/EG_SC/`。60 秒未按键则沿用上次选择，首次默认「本 App 接管」。之后重新刷入模块即可随时切换。
@@ -125,6 +125,7 @@ zip -r ../EG_SC.zip . -x "*.DS_Store"
 - 修改 CPU / GPU 频率、调度器与刷新率存在风险，请确保了解如何卸载模块或恢复原厂设置。
 - 模块脚本面向 `mksh` 编写，修改时请保持 POSIX / mksh 兼容。
 - 若选择 Scene 接管但 Scene 未识别，请确认 `/data/powercfg.sh` 与 `/data/powercfg.json` 存在，并在 Scene 中启用外部配置 / 性能模式；重新刷入模块可随时切回本 App 接管。
+- Scene 接管下打开游戏会自动套用游戏配置（未识别为游戏的包请先在 App 应用页加入游戏列表）；普通应用套用日用配置。
 
 ## 反馈与贡献
 
