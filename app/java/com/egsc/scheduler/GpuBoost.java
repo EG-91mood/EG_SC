@@ -16,4 +16,12 @@ public final class GpuBoost {
                 + "sh $MOD/egsc_gpuboost.sh keep >/dev/null 2>&1";
         return RootShell.exec(cmd, 12);
     }
+    /** 还原 GPU Boost 节点并放开（切到第三方接管 / 停用本 App 调度时清理） */
+    public static RootShell.Result restore() {
+        String cmd = "MOD=" + Module.DIR + ";"
+                + "[ -f $MOD/egsc_gpuboost.sh ] || exit 0;"
+                + " sh $MOD/egsc_gpuboost.sh restore >/dev/null 2>&1";
+        return RootShell.exec(cmd, 12);
+    }
+
 }

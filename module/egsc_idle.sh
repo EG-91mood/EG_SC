@@ -329,6 +329,12 @@ run_daemon() {
     fi
 
     while [ -d "$MODDIR" ]; do
+        # 第三方接管：退出守护（trap cleanup 会停止触摸监听并恢复静止前配置）
+        if [ -f "$EGSC_DIR/takeover" ]; then
+            _tk=""
+            IFS= read -r _tk < "$EGSC_DIR/takeover" 2>/dev/null
+            [ "$_tk" = "third" ] && exit 0
+        fi
         uptime_ms
         _now=$UPTIME_MS
         # 触摸监听必须存活；异常退出时重启并重置计时（监听不可用时不进入静止配置）
@@ -423,6 +429,11 @@ cleanup() {
 }
 
 ensure_daemon() {
+    if [ -f "$EGSC_DIR/takeover" ]; then
+        _tk=""
+        IFS= read -r _tk < "$EGSC_DIR/takeover" 2>/dev/null
+        [ "$_tk" = "third" ] && return 0
+    fi
     daemon_alive && return 0
     mkdir -p "$EGSC_DIR" 2>/dev/null
     if prepare_proc_names && command -v EG_F >/dev/null 2>&1; then

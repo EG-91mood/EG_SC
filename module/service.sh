@@ -7,6 +7,14 @@ PATH="/system/bin:/system/xbin:/vendor/bin:/system/sbin:/sbin:/data/adb/magisk:$
 export PATH
 PKG=com.egsc.scheduler
 
+# 接管方式：/data/adb/EG_SC/takeover = third 时表示由 Scene 等第三方接管调度，
+# 本模块开机不再自动恢复调度/GPU Boost/日用静止，避免与第三方冲突
+takeover_third() {
+    _tk=""
+    [ -f "$EGSC_DIR/takeover" ] && IFS= read -r _tk < "$EGSC_DIR/takeover" 2>/dev/null
+    [ "$_tk" = "third" ]
+}
+
 # 常驻进程命名：EG_A=刷新率守护 / EG_B=触摸监听 / EG_C=无障碍守护 / EG_D=耗电采样 / EG_E=深度睡眠守护 / EG_F=日用静止守护
 # 通过指向 /system/bin/sh 的符号链接以别名启动，进程列表直接显示别名
 PROC_BIN_DIR=$EGSC_DIR/bin
@@ -45,8 +53,10 @@ dumpsys deviceidle whitelist +$PKG >/dev/null 2>&1
 cmd appops set $PKG RUN_ANY_IN_BACKGROUND allow >/dev/null 2>&1
 cmd appops set $PKG RUN_IN_BACKGROUND allow >/dev/null 2>&1
 
-# 清理旧版留下的 SCENE / powercfg 接管入口（本模块不再让出调度权）
-rm -f /data/powercfg.sh /data/powercfg.json 2>/dev/null
+# 本 App 接管时清理旧版留下的 SCENE / powercfg 接管入口；第三方接管时保留给 Scene 等使用
+if ! takeover_third; then
+    rm -f /data/powercfg.sh /data/powercfg.json 2>/dev/null
+fi
 
 # 开机清空运行态缓存，确保第一轮必然重新写入节点
 rm -f $MODDIR/mode $MODDIR/applied_variant $MODDIR/applied_profile
@@ -99,13 +109,14 @@ fi
         sh $MODDIR/egsc_deepsleep.sh boot >/dev/null 2>&1
     fi
 
-    # GPU Boost：按上次调度配置的值恢复（日用 gpu_boost=0 禁止 / 游戏 =1 放开）
-    if [ -f "$MODDIR/egsc_gpuboost.sh" ]; then
+    # GPU Boost：按上次调度配置的值恢复（日用 gpu_boost=0 禁止 / 游戏 =1 放开）；第三方接管时跳过
+    if [ -f "$MODDIR/egsc_gpuboost.sh" ] && ! takeover_third; then
         sh $MODDIR/egsc_gpuboost.sh keep >/dev/null 2>&1
     fi
 
-    # 日用静止配置守护（EG_F）：监听触摸屏，日用模式下 2.5 秒无触摸切静止配置（触摸监听 EG_G）
-    if [ -f "$MODDIR/egsc_idle.sh" ]; then
+    # 日用静止配置守护（EG_F）：监听触摸屏，日用模式下 2.5 秒无触摸切静止配置（触摸监听 EG_G）；
+    # 第三方接管时不拉起
+    if [ -f "$MODDIR/egsc_idle.sh" ] && ! takeover_third; then
         sh "$MODDIR/egsc_idle.sh" ensure >/dev/null 2>&1
     fi
 
@@ -139,7 +150,7 @@ fi
             _p=$(cat "$MODDIR/applied_profile" 2>/dev/null | tr -d '\r\n')
             case "$_m" in powersave|balance|performance|fast) ;; *) _m="" ;; esac
             case "$_p" in daily|game) ;; *) _p="" ;; esac
-            if [ -n "$_m" ] && [ -n "$_p" ]; then
+            if [ -n "$_m" ] && [ -n "$_p" ] && ! takeover_third; then
                 EGSC_FORCE_APPLY=1 EGSC_QUIET=1 sh "$MODDIR/power_switch.sh" "$_m" "$_p" >/dev/null 2>&1
             fi
             _n=$((_n + 1))

@@ -23,12 +23,13 @@ import androidx.activity.ComponentActivity;
  * 首次使用初始化引导（参考 Kin 的 SetupScreen）：
  *   1) Root 授权
  *   2) 调度模块检测
- *   3) 使用情况访问权限
- *   4) 应用列表权限（ColorOS 等系统的「读取应用列表」隐私开关）
- *   5) 通知权限
- *   6) 忽略电池优化
- *   7) 无障碍保护（可选，由模块守护自动激活）
- *   8) 隐藏后台卡片（从最近任务移除本应用卡片）
+ *   3) 接管方式（本 App 自动接管 / 第三方 Scene 等接管）
+ *   4) 使用情况访问权限
+ *   5) 应用列表权限（ColorOS 等系统的「读取应用列表」隐私开关）
+ *   6) 通知权限
+ *   7) 忽略电池优化
+ *   8) 无障碍保护（可选，由模块守护自动激活）
+ *   9) 隐藏后台卡片（从最近任务移除本应用卡片）
  * 从系统设置返回时自动重新检测；完成后写 setup_done 标记，之后不再显示。
  */
 public class SetupActivity extends ComponentActivity {
@@ -37,6 +38,7 @@ public class SetupActivity extends ComponentActivity {
 
     private TextView rootState, rootDesc, rootBtn;
     private TextView moduleState, moduleDesc, moduleBtn;
+    private TextView takeoverState, takeoverApp, takeoverThird;
     private TextView usageState, usageDesc, usageBtn;
     private TextView appsState, appsDesc, appsBtn;
     private TextView notifState, notifDesc, notifBtn;
@@ -68,6 +70,9 @@ public class SetupActivity extends ComponentActivity {
         moduleState = (TextView) findViewById(R.id.setup_module_state);
         moduleDesc = (TextView) findViewById(R.id.setup_module_desc);
         moduleBtn = (TextView) findViewById(R.id.setup_module_btn);
+        takeoverState = (TextView) findViewById(R.id.setup_takeover_state);
+        takeoverApp = (TextView) findViewById(R.id.setup_takeover_app);
+        takeoverThird = (TextView) findViewById(R.id.setup_takeover_third);
         usageState = (TextView) findViewById(R.id.setup_usage_state);
         usageDesc = (TextView) findViewById(R.id.setup_usage_desc);
         usageBtn = (TextView) findViewById(R.id.setup_usage_btn);
@@ -102,6 +107,19 @@ public class SetupActivity extends ComponentActivity {
                 refreshState(false);
             }
         });
+        takeoverApp.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                setSetupTakeover(Store.TAKEOVER_APP);
+            }
+        });
+        takeoverThird.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                setSetupTakeover(Store.TAKEOVER_THIRD);
+            }
+        });
+        updateTakeoverUi();
         usageBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -166,6 +184,7 @@ public class SetupActivity extends ComponentActivity {
         // Root 未授权时不自动重复弹窗，点「授权 / 重新检测」再请求
         Perms.invalidateAppListCache();
         Recents.apply(this);
+        updateTakeoverUi();
         refreshState(false);
     }
 
@@ -349,6 +368,41 @@ public class SetupActivity extends ComponentActivity {
                 if (!isFinishing() && !isDestroyed()) refreshLocalPermissions();
             }
         }, 8000L);
+    }
+
+    private void updateTakeoverUi() {
+        boolean third = Store.isThirdPartyTakeover(this);
+        if (takeoverState != null) takeoverState.setText(third ? "第三方" : "本 App");
+        if (takeoverApp != null) {
+            takeoverApp.setBackgroundResource(!third ? R.drawable.bg_seg_on : android.R.color.transparent);
+            takeoverApp.setTextColor(getColor(!third ? R.color.accent : R.color.sub));
+        }
+        if (takeoverThird != null) {
+            takeoverThird.setBackgroundResource(third ? R.drawable.bg_seg_on : android.R.color.transparent);
+            takeoverThird.setTextColor(getColor(third ? R.color.accent : R.color.sub));
+        }
+    }
+
+    private void setSetupTakeover(final String mode) {
+        if (mode == null || mode.equals(Store.getTakeover(this))) return;
+        final boolean third = Store.TAKEOVER_THIRD.equals(mode);
+        Store.setTakeover(this, mode);
+        updateTakeoverUi();
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    Module.setTakeoverFlag(Store.getTakeover(SetupActivity.this));
+                    if (third) {
+                        Module.stopIdle();
+                        GpuBoost.restore();
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+        }, "egsc-setup-takeover").start();
+        if (!third) AutoSwitchService.reevaluate(this);
+        toast(third ? "已选择第三方接管：停用自动切档" : "已选择本 App 接管");
     }
 
     private void finishSetup() {

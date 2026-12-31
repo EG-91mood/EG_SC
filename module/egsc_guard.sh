@@ -35,6 +35,7 @@ SVC1="$PKG/$PKG.KeepAliveService"
 ON="$EGSC_DIR/keepalive.on"
 BOUND="$EGSC_DIR/keepalive.bound"
 STATE="$EGSC_DIR/keepalive.state"
+TAKEOVER="$EGSC_DIR/takeover"
 PIDF="$EGSC_DIR/guard.pid"
 INTERVAL=${EGSC_GUARD_INTERVAL:-5}
 # 自适应轮询间隔：正常已连接时放慢唤醒；保护关闭待命时更长；异常/重绑中保持 5 秒
@@ -164,6 +165,14 @@ remove_ours() {
     rm -f "$BOUND" 2>/dev/null
 }
 
+# 第三方接管（takeover=third）：模块端跳过风驰等待接管与日用静止，避免与 Scene 等冲突
+is_third_takeover() {
+    [ -f "$TAKEOVER" ] || return 1
+    _tk=""
+    IFS= read -r _tk < "$TAKEOVER" 2>/dev/null
+    [ "$_tk" = "third" ]
+}
+
 # ---------- 风驰等待任务（ColorOS 游戏配置：限频风驰 / 原版增强风驰） ----------
 # 由 power_switch.sh 写入 /data/adb/EG_SC/fengchi.wait：
 #   "<mode> <startUptimeSec> <variant>"
@@ -189,6 +198,10 @@ fengchi_gov_ready() {
 
 check_fengchi() {
     [ -f "$FENGCHI_WAIT" ] || return 0
+    if is_third_takeover; then
+        rm -f "$FENGCHI_WAIT" 2>/dev/null
+        return 0
+    fi
     _fm=""; _fs=""; _fv=""
     IFS=' ' read -r _fm _fs _fv < "$FENGCHI_WAIT" 2>/dev/null
     case "$_fm" in
@@ -270,6 +283,12 @@ check_deepsleep() {
 # ---------- 日用静止配置守护（EG_F）看护：异常退出自动补拉 ----------
 check_idle() {
     [ -f "$MODDIR/egsc_idle.sh" ] || return 0
+    if is_third_takeover; then
+        if [ -f "$EGSC_DIR/idle.pid" ] || [ -f "$EGSC_DIR/idle.active" ]; then
+            sh "$MODDIR/egsc_idle.sh" stop >/dev/null 2>&1
+        fi
+        return 0
+    fi
     if [ -f "$EGSC_DIR/idle.pid" ]; then
         _ip=""
         IFS= read -r _ip < "$EGSC_DIR/idle.pid" 2>/dev/null

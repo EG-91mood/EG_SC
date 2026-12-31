@@ -204,6 +204,7 @@ public class AutoSwitchService extends Service {
             mn = Store.modeName(mode);
         }
         if (mn == null || mn.isEmpty() || "—".equals(mn)) mn = "全局默认";
+        if (Store.isThirdPartyTakeover(this)) mn = "第三方接管";
         StringBuilder sb = new StringBuilder(mn);
         appendLiveStatsLocked(sb);
         return sb.toString();
@@ -295,6 +296,7 @@ public class AutoSwitchService extends Service {
             main.post(notifTicker);
             // 给模块守护留标记：自动接管开启中，进程不在时由守护拉起
             writeAutoFlag();
+            syncTakeoverFlag();
             worker = new Thread(new Runnable() {
                 @Override
                 public void run() {
@@ -304,6 +306,19 @@ public class AutoSwitchService extends Service {
             worker.start();
         }
         return START_STICKY;
+    }
+
+    /** 把当前接管方式同步到 /data/adb/EG_SC/takeover，供守护/开机脚本判断是否跳过自动调度 */
+    private void syncTakeoverFlag() {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    Module.setTakeoverFlag(Store.getTakeover(AutoSwitchService.this));
+                } catch (Throwable ignored) {
+                }
+            }
+        }, "egsc-takeover-sync").start();
     }
 
     /**
@@ -540,7 +555,13 @@ public class AutoSwitchService extends Service {
                 if (pkg != null && !pkg.equals(getPackageName()) && !pkg.equals(fgNotifyPkg)) {
                     fgNotifyPkg = pkg;
                 }
-                if (pkg != null && !pkg.equals(getPackageName())) {
+                boolean third = Store.isThirdPartyTakeover(this);
+                if (third) {
+                    // 第三方接管（Scene 等）：停用自动切档/游戏极速重写/GPU Boost 保持；
+                    // 仍记录最近真实前台应用，切回「本 App 接管」时立即按它重新评估
+                    if (pkg != null && !pkg.equals(getPackageName())) lastPkg = pkg;
+                    forceApply = false;
+                } else if (pkg != null && !pkg.equals(getPackageName())) {
                     boolean changed = !pkg.equals(lastPkg);
                     if (changed || forceApply) {
                         boolean hard = forceApply;
@@ -566,7 +587,7 @@ public class AutoSwitchService extends Service {
                 long nowWatch = SystemClock.elapsedRealtime();
                 // GPU Boost 跟随调度配置：日用 gpu_boost=0 时周期压回（抵消系统把 min_pwrlevel 抬高），
                 // 游戏配置 gpu_boost=1 时脚本 keep 自动跳过
-                if (lastApplyOk && nowWatch - lastGpuWatch >= GPU_GUARD_MS) {
+                if (!third && lastApplyOk && nowWatch - lastGpuWatch >= GPU_GUARD_MS) {
                     lastGpuWatch = nowWatch;
                     GpuBoost.reapply();
                 }
@@ -655,6 +676,7 @@ public class AutoSwitchService extends Service {
     }
 
     private void applyFor(String pkg, boolean force) {
+        if (Store.isThirdPartyTakeover(this)) return;
         if (force) forceApply = false;
 
         // 零 root 快速通道：未强制重评、上次应用成功时，先用已知的 base 直接算目标模式。
@@ -732,11 +754,13 @@ public class AutoSwitchService extends Service {
      */
     private void scheduleBootSettleReapply() {
         if (bootSettleScheduled) return;
+        if (Store.isThirdPartyTakeover(this)) return;
         if (SystemClock.elapsedRealtime() > 10L * 60L * 1000L) return;
         bootSettleScheduled = true;
         main.postDelayed(new Runnable() {
             @Override
             public void run() {
+                if (Store.isThirdPartyTakeover(AutoSwitchService.this)) return;
                 forceApply = true;
                 wake();
             }
@@ -744,6 +768,7 @@ public class AutoSwitchService extends Service {
         main.postDelayed(new Runnable() {
             @Override
             public void run() {
+                if (Store.isThirdPartyTakeover(AutoSwitchService.this)) return;
                 forceApply = true;
                 wake();
             }
