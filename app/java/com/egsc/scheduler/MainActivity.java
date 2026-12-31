@@ -608,6 +608,9 @@ public class MainActivity extends ComponentActivity {
         } else if (!info.present) {
             homeModeName.setText("无模块");
             homeModeDesc.setText("未检测到 EG_SC 模块，请先在 Magisk/KernelSU 刷入");
+        } else if (Module.TAKEOVER_SCENE.equals(info.takeover)) {
+            homeModeName.setText("Scene 接管");
+            homeModeDesc.setText("由 Scene 切换档位 · 本 App 自动切档已停用");
         } else {
             String prof = Store.getAppliedProfile(this);
             if ("game".equals(prof)) {
@@ -648,6 +651,10 @@ public class MainActivity extends ComponentActivity {
     }
 
     private void updateAutoUi() {
+        if (Module.TAKEOVER_SCENE.equals(info.takeover)) {
+            if (homePermCard != null) homePermCard.setVisibility(View.GONE);
+            return;
+        }
         boolean usage = Perms.hasUsageAccess(this);
         if (homePermCard != null) {
             homePermCard.setVisibility(usage ? View.GONE : View.VISIBLE);
@@ -683,6 +690,10 @@ public class MainActivity extends ComponentActivity {
     private void switchVariant(final String newBase, final String newGov) {
         if (!info.present) {
             toast("未检测到 EG_SC 模块，无法切换版本");
+            return;
+        }
+        if (Module.TAKEOVER_SCENE.equals(info.takeover)) {
+            toast("当前为 Scene 接管，请在 Scene 中切换档位");
             return;
         }
         if (newBase.equals(info.base) && newGov.equals(info.gov)) return;
@@ -1031,6 +1042,10 @@ public class MainActivity extends ComponentActivity {
     }
 
     private void setGlobalMode(String mode) {
+        if (Module.TAKEOVER_SCENE.equals(info.takeover)) {
+            toast("当前为 Scene 接管，请在 Scene 中切换档位");
+            return;
+        }
         if (!Store.globalAllowed(info.base, mode)) return;
         if (mode.equals(Store.getGlobal(this))) return;
         Store.setGlobal(this, mode);
@@ -2669,8 +2684,13 @@ public class MainActivity extends ComponentActivity {
             setAppsVal.setTextColor(getColor(apps ? R.color.green : R.color.amber));
         }
 
-        setServiceVal.setText(AutoSwitchService.RUNNING ? "运行中" : "已开启");
-        setServiceVal.setTextColor(getColor(R.color.green));
+        if (Module.TAKEOVER_SCENE.equals(info.takeover)) {
+            setServiceVal.setText("Scene 接管中");
+            setServiceVal.setTextColor(getColor(R.color.amber));
+        } else {
+            setServiceVal.setText(AutoSwitchService.RUNNING ? "运行中" : "已开启");
+            setServiceVal.setTextColor(getColor(R.color.green));
+        }
 
         String applied = Store.getApplied(this);
         String app = Store.getAppliedApp(this);
@@ -2681,6 +2701,7 @@ public class MainActivity extends ComponentActivity {
         sb.append(Store.modeName(appliedProfile, info.base, applied));
         if (!app.isEmpty()) sb.append(" · ").append(appLabel(app));
         sb.append("\n当前配置：").append(info.variant);
+        sb.append("\n接管方式：").append(Module.TAKEOVER_SCENE.equals(info.takeover) ? "Scene" : "本 App");
         sb.append("\nRoot：").append(rootOk ? "正常" : "未检测到");
         if (suPath != null && !suPath.isEmpty()) sb.append("（su = ").append(suPath).append("）");
         setAppliedVal.setText(sb.toString());

@@ -45,8 +45,22 @@ dumpsys deviceidle whitelist +$PKG >/dev/null 2>&1
 cmd appops set $PKG RUN_ANY_IN_BACKGROUND allow >/dev/null 2>&1
 cmd appops set $PKG RUN_IN_BACKGROUND allow >/dev/null 2>&1
 
-# 清理旧版留下的 SCENE / powercfg 接管入口（本模块不再让出调度权）
-rm -f /data/powercfg.sh /data/powercfg.json 2>/dev/null
+# 接管方式：/data/adb/EG_SC/takeover = scene 时为 Scene 接管（保留/补写 powercfg 入口），
+# 否则为本 App 接管（清理旧入口，避免 Scene 与 App 同时切档）
+TAKEOVER=app
+if [ -f "$EGSC_DIR/takeover" ]; then
+    TAKEOVER=$(cat "$EGSC_DIR/takeover" 2>/dev/null | tr -d ' \r\n')
+fi
+[ "$TAKEOVER" = "scene" ] || TAKEOVER=app
+if [ "$TAKEOVER" = "scene" ] && [ -f "$MODDIR/powercfg.sh" ]; then
+    command -v chattr >/dev/null 2>&1 && chattr -i /data/powercfg.sh /data/powercfg.json 2>/dev/null
+    cp -f "$MODDIR/powercfg.sh" /data/powercfg.sh 2>/dev/null
+    cp -f "$MODDIR/powercfg.json" /data/powercfg.json 2>/dev/null
+    chmod 755 /data/powercfg.sh 2>/dev/null
+    chmod 644 /data/powercfg.json 2>/dev/null
+else
+    rm -f /data/powercfg.sh /data/powercfg.json 2>/dev/null
+fi
 
 # 开机清空运行态缓存，确保第一轮必然重新写入节点
 rm -f $MODDIR/mode $MODDIR/applied_variant $MODDIR/applied_profile

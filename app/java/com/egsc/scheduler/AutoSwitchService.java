@@ -54,6 +54,9 @@ public class AutoSwitchService extends Service {
     private long lastGpuWatch = 0;
     private static final long GPU_GUARD_MS = 8000L;
     private volatile boolean forceApply = false;
+    /** 模块刷入时选择 Scene 接管：停用本 App 的自动切档，档位由 /data/powercfg.sh 接收 Scene 切换 */
+    private volatile boolean sceneTakeover = false;
+    private long lastTakeoverCheckAt = 0L;
     private boolean bootSettleScheduled = false;
     /** 刷新率管理用：向前台状态文件发布当前应用（pid 无此类，仅包名 + 是否游戏） */
     private String lastFgPkg = null;
@@ -204,6 +207,7 @@ public class AutoSwitchService extends Service {
             mn = Store.modeName(mode);
         }
         if (mn == null || mn.isEmpty() || "—".equals(mn)) mn = "全局默认";
+        if (sceneTakeover) mn = "Scene 接管";
         StringBuilder sb = new StringBuilder(mn);
         appendLiveStatsLocked(sb);
         return sb.toString();
@@ -540,7 +544,18 @@ public class AutoSwitchService extends Service {
                 if (pkg != null && !pkg.equals(getPackageName()) && !pkg.equals(fgNotifyPkg)) {
                     fgNotifyPkg = pkg;
                 }
-                if (pkg != null && !pkg.equals(getPackageName())) {
+                long nowTakeover = SystemClock.elapsedRealtime();
+                if (lastTakeoverCheckAt == 0L || nowTakeover - lastTakeoverCheckAt >= 60000L) {
+                    lastTakeoverCheckAt = nowTakeover;
+                    Module.Info loopInfo = getInfo();
+                    sceneTakeover = Module.TAKEOVER_SCENE.equals(loopInfo.takeover);
+                }
+                boolean scene = sceneTakeover;
+                if (scene) {
+                    // Scene 接管：本 App 不再按前台应用/规则/游戏配置自动切档，档位由 Scene 调 /data/powercfg.sh
+                    if (pkg != null && !pkg.equals(getPackageName())) lastPkg = pkg;
+                    forceApply = false;
+                } else if (pkg != null && !pkg.equals(getPackageName())) {
                     boolean changed = !pkg.equals(lastPkg);
                     if (changed || forceApply) {
                         boolean hard = forceApply;
@@ -655,6 +670,10 @@ public class AutoSwitchService extends Service {
     }
 
     private void applyFor(String pkg, boolean force) {
+        if (sceneTakeover) {
+            forceApply = false;
+            return;
+        }
         if (force) forceApply = false;
 
         // 零 root 快速通道：未强制重评、上次应用成功时，先用已知的 base 直接算目标模式。
@@ -732,11 +751,13 @@ public class AutoSwitchService extends Service {
      */
     private void scheduleBootSettleReapply() {
         if (bootSettleScheduled) return;
+        if (sceneTakeover) return;
         if (SystemClock.elapsedRealtime() > 10L * 60L * 1000L) return;
         bootSettleScheduled = true;
         main.postDelayed(new Runnable() {
             @Override
             public void run() {
+                if (sceneTakeover) return;
                 forceApply = true;
                 wake();
             }
@@ -744,6 +765,7 @@ public class AutoSwitchService extends Service {
         main.postDelayed(new Runnable() {
             @Override
             public void run() {
+                if (sceneTakeover) return;
                 forceApply = true;
                 wake();
             }

@@ -1,0 +1,14 @@
+{
+    "name": "EG_SC 调度",
+    "author": "译官",
+    "version": "1.0",
+    "versionCode": 1,
+    "features": {
+        "strict": true,
+        "pedestal": false
+    },
+    "module": "EG_SC",
+    "state": "/data/adb/modules/EG_SC/mode",
+    "entry": "/data/powercfg.sh",
+    "projectUrl": ""
+}

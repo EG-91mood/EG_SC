@@ -10,6 +10,9 @@ package com.egsc.scheduler;
  */
 public final class Module {
     public static final String DIR = "/data/adb/modules/EG_SC";
+    /** 刷入时选择的接管方式：app = 本 App 自动接管；scene = Scene 接管（生成 /data/powercfg.sh） */
+    public static final String TAKEOVER_APP = "app";
+    public static final String TAKEOVER_SCENE = "scene";
 
     public static class Info {
         public boolean present = false;
@@ -19,6 +22,7 @@ public final class Module {
         public String gov = "walt";
         public String soc = "";
         public String modeFile = "";
+        public String takeover = TAKEOVER_APP;
     }
 
     private Module() {}
@@ -43,7 +47,8 @@ public final class Module {
                 + "echo D=$([ -f " + DIR + "/disable ] && echo 1 || echo 0);"
                 + "echo V=$(cat " + DIR + "/variant 2>/dev/null);"
                 + "echo S=$(getprop ro.soc.model 2>/dev/null | tr -d '\\r\\n');"
-                + "echo M=$(cat " + DIR + "/mode 2>/dev/null)";
+                + "echo M=$(cat " + DIR + "/mode 2>/dev/null);"
+                + "echo T=$(cat /data/adb/EG_SC/takeover 2>/dev/null)";
         RootShell.Result r = RootShell.exec(cmd, 12);
         if (r.code < 0) {
             // Root 不可用或超时：保持默认
@@ -64,6 +69,9 @@ public final class Module {
                 i.soc = line.substring(2).trim();
             } else if (line.startsWith("M=")) {
                 i.modeFile = line.substring(2).trim();
+            } else if (line.startsWith("T=")) {
+                String t = line.substring(2).trim();
+                i.takeover = TAKEOVER_SCENE.equals(t) ? TAKEOVER_SCENE : TAKEOVER_APP;
             }
         }
         i.base = Store.baseOf(i.variant);

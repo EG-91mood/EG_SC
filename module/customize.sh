@@ -150,6 +150,41 @@ else
     ui_print "游戏配置版本已选择：ColorOS 专用版"
 fi
 
+# 接管方式：app = 本 App 接管（默认）；scene = Scene 接管（生成 /data/powercfg.sh 供 Scene 调档）
+OLD_TAKEOVER=""
+if [ -f "$EGSC_DIR/takeover" ]; then
+    OLD_TAKEOVER=$(cat "$EGSC_DIR/takeover" 2>/dev/null | tr -d ' \r\n')
+fi
+case "$OLD_TAKEOVER" in
+    scene|app) ;;
+    *) OLD_TAKEOVER=app ;;
+esac
+TAKEOVER=""
+if [ "$HAS_GETEVENT" = "1" ]; then
+    ui_print ""
+    ui_print "=============================================="
+    ui_print "  选择调度接管方式"
+    ui_print "    音量上键  ->  本 App 接管（EG_SC 自动识别前台并切档）"
+    ui_print "    音量下键  ->  Scene 接管（生成 /data/powercfg.sh，由 Scene 调档）"
+    ui_print "  超时未按键沿用上次：$([ "$OLD_TAKEOVER" = "scene" ] && echo "Scene 接管" || echo "本 App 接管")"
+    ui_print "=============================================="
+    ui_print ""
+    _key=$(wait_volumekey 60)
+    case "$_key" in
+        up)   TAKEOVER=app ;;
+        down) TAKEOVER=scene ;;
+    esac
+fi
+if [ -z "$TAKEOVER" ]; then
+    TAKEOVER=$OLD_TAKEOVER
+fi
+if [ "$TAKEOVER" = "scene" ]; then
+    ui_print "调度接管方式：Scene 接管"
+else
+    TAKEOVER=app
+    ui_print "调度接管方式：本 App 接管"
+fi
+
 # 调速器固定为 walt（不再询问）
 VARIANT="${BASE}_walt"
 ui_print ""
@@ -157,7 +192,24 @@ ui_print "最终配置：$VARIANT ($soc_model)"
 
 echo $VARIANT > $MODPATH/variant
 echo $VARIANT > $EGSC_DIR/variant
-chmod 644 $MODPATH/variant $EGSC_DIR/variant 2>/dev/null
+echo $TAKEOVER > $EGSC_DIR/takeover
+chmod 644 $MODPATH/variant $EGSC_DIR/variant $EGSC_DIR/takeover 2>/dev/null
+
+# 接管方式落地：Scene 接管复制 powercfg 入口到 /data；本 App 接管清理旧入口
+if [ "$TAKEOVER" = "scene" ] && [ -f "$MODPATH/powercfg.sh" ] && [ -f "$MODPATH/powercfg.json" ]; then
+    command -v chattr >/dev/null 2>&1 && chattr -i /data/powercfg.sh /data/powercfg.json 2>/dev/null
+    cp -f "$MODPATH/powercfg.sh" /data/powercfg.sh 2>/dev/null
+    cp -f "$MODPATH/powercfg.json" /data/powercfg.json 2>/dev/null
+    chmod 755 /data/powercfg.sh 2>/dev/null
+    chmod 644 /data/powercfg.json 2>/dev/null
+    if [ -s /data/powercfg.sh ]; then
+        ui_print "Scene 接管入口已生成：/data/powercfg.sh"
+    else
+        ui_print "提示：/data/powercfg.sh 写入失败，开机后会重试"
+    fi
+else
+    rm -f /data/powercfg.sh /data/powercfg.json 2>/dev/null
+fi
 
 set_perm_recursive $MODPATH 0 0 0755 0644
 
