@@ -80,7 +80,7 @@ EG_SC 是一套面向 ColorOS / 一加 / OPPO 等骁龙 8 Elite 系列机型的�
 - 模式映射：`powersave / balance / performance / fast` 原样应用；`init / auto → balance`；`pedestal → performance`。
 - 配置类型：前台为游戏时套用**游戏配置**，普通应用套用**日用配置**；前台判定依次读取 Scene strict 模式的 `top_app`、EG_SC 的 `foreground.state` 与 `vtools.powercfg_app`，并核对游戏列表。
 - 停用本 App 的自动切档与应用规则；通知与首页显示「Scene 接管」。
-- 游戏配置版本与调速器切换在本 App 内锁定（分段置灰、点击拦截、脚本层拒绝），请在 Scene 中操作。
+- 游戏配置版本与调速器仍可在本 App 控制页切换（切换后立即按当前前台应用一次），档位切换继续由 Scene 下发。
 - 刷新率管理、耗电统计、深度睡眠、日用静止与 GPU Boost 保持仍照常工作。
 - 开机由 `service.sh` 自动补写入口；卸载时清理。
 

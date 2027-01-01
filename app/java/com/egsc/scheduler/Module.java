@@ -135,9 +135,7 @@ public final class Module {
         String variant = b + ("conservative".equals(gov) ? "_conservative" : "_walt");
         String m = Store.isValidMode(mode) ? mode : Store.clampGlobal(b, mode);
         String pf = "game".equals(profile) ? "game" : "daily";
-        String cmd = "if [ \"$(cat /data/adb/EG_SC/takeover 2>/dev/null)\" = \"scene\" ]; "
-                + "then echo SCENE_TAKEOVER; exit 22; fi;"
-                + "MOD=" + DIR + ";"
+        String cmd = "MOD=" + DIR + ";"
                 + "[ -f $MOD/power_switch.sh ] || { echo NO_MODULE; exit 21; };"
                 + "printf '%s' '" + variant + "' > $MOD/variant;"
                 + "echo none > $MOD/mode;"

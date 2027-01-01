@@ -623,10 +623,9 @@ public class MainActivity extends ComponentActivity {
             }
         }
 
-        // 调度器分段（Scene 接管时置灰，不能在本 App 切换）
-        boolean sceneLock = Module.TAKEOVER_SCENE.equals(info.takeover);
-        segWalt.setAlpha(sceneLock ? 0.45f : 1f);
-        segCons.setAlpha(sceneLock ? 0.45f : 1f);
+        // 调度器分段（Scene 接管时仍可在本 App 切换游戏配置版本与调速器）
+        segWalt.setAlpha(1f);
+        segCons.setAlpha(1f);
         boolean walt = "walt".equals(info.gov);
         segWalt.setBackgroundResource(walt ? R.drawable.bg_seg_on : android.R.color.transparent);
         segCons.setBackgroundResource(!walt ? R.drawable.bg_seg_on : android.R.color.transparent);
@@ -641,10 +640,9 @@ public class MainActivity extends ComponentActivity {
 
     private void updateBaseUi(String baseName) {
         if (segCommon == null) return;
-        boolean sceneLock = Module.TAKEOVER_SCENE.equals(info.takeover);
         boolean common = "common".equals(info.base);
-        segCommon.setAlpha(sceneLock ? 0.45f : 1f);
-        segColoros.setAlpha(sceneLock ? 0.45f : 1f);
+        segCommon.setAlpha(1f);
+        segColoros.setAlpha(1f);
         segCommon.setBackgroundResource(common ? R.drawable.bg_seg_on : android.R.color.transparent);
         segColoros.setBackgroundResource(!common ? R.drawable.bg_seg_on : android.R.color.transparent);
         segCommonTitle.setTextColor(getColor(common ? R.color.accent : R.color.sub));
@@ -652,9 +650,7 @@ public class MainActivity extends ComponentActivity {
         segColorosTitle.setTextColor(getColor(!common ? R.color.accent : R.color.sub));
         segColorosSub.setTextColor(getColor(!common ? R.color.sub : R.color.muted));
         if (homeBaseValue != null) {
-            homeBaseValue.setText(sceneLock
-                    ? "Scene 接管中 · 游戏配置与调速器请在 Scene 切换"
-                    : "当前游戏配置：" + baseName + " · 点击切换");
+            homeBaseValue.setText("当前游戏配置：" + baseName + " · 点击切换");
         }
     }
 
@@ -700,30 +696,12 @@ public class MainActivity extends ComponentActivity {
             toast("未检测到 EG_SC 模块，无法切换版本");
             return;
         }
-        if (Module.TAKEOVER_SCENE.equals(info.takeover)) {
-            toast("当前为 Scene 接管，请在 Scene 中切换档位");
-            return;
-        }
         if (newBase.equals(info.base) && newGov.equals(info.gov)) return;
         final String nb = newBase;
         final String ng = newGov;
         runBg(new Runnable() {
             @Override
             public void run() {
-                // 点击时再实时读取一次接管标记：模块可能是在 App 启动后才刷入/切换到 Scene 接管
-                final Module.Info live = Module.loadInfo();
-                if (Module.TAKEOVER_SCENE.equals(live.takeover)) {
-                    runOnUiThread(new Runnable() {
-                        @Override
-                        public void run() {
-                            info = live;
-                            applyInfoUi();
-                            refreshSettings();
-                            toast("当前为 Scene 接管，请在 Scene 中切换游戏配置与档位");
-                        }
-                    });
-                    return;
-                }
                 String fg = Foreground.currentPackage(MainActivity.this);
                 // 自动接管跳过本 App 自身，停留在 EG_SC 界面时沿用上一个真实前台应用，
                 // 避免从游戏切过来换游戏配置版本时被当成日用配置
@@ -744,8 +722,7 @@ public class MainActivity extends ComponentActivity {
                 if (!Store.isValidMode(mode)) mode = Store.getGlobal(MainActivity.this);
                 final RootShell.Result r = Module.switchGovernor(nb, ng, mode, profile);
                 final Module.Info ni = Module.loadInfo();
-                final boolean sceneBlocked = r.output.contains("SCENE_TAKEOVER");
-                final boolean ok = r.ok() && !r.output.contains("NO_MODULE") && !sceneBlocked;
+                final boolean ok = r.ok() && !r.output.contains("NO_MODULE");
                 if (ok) {
                     Store.setApplied(MainActivity.this, mode);
                     Store.setAppliedProfile(MainActivity.this, profile);
@@ -763,8 +740,6 @@ public class MainActivity extends ComponentActivity {
                                     + Store.govName(ni.gov) + " · "
                                     + Store.modeName(profile, ni.base, Store.getApplied(MainActivity.this)));
                             AutoSwitchService.reevaluate(MainActivity.this);
-                        } else if (sceneBlocked) {
-                            toast("当前为 Scene 接管，请在 Scene 中切换游戏配置与档位");
                         } else {
                             toast("切换失败：" + firstLine(r.output));
                         }
