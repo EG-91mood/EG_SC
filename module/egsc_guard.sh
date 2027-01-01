@@ -42,6 +42,12 @@ OK_INTERVAL=${EGSC_GUARD_OK_INTERVAL:-10}
 OFF_INTERVAL=${EGSC_GUARD_OFF_INTERVAL:-30}
 FIXED_INTERVAL=${EGSC_GUARD_INTERVAL:+1}
 NEXT_SLEEP=$INTERVAL
+# 自动接管服务保活：auto.on 存在表示自动接管/常驻通知在用，服务被系统清理时重新拉起
+AUTO_ON="$EGSC_DIR/auto.on"
+LAST_AUTO_CHECK=0
+# 耗电采样守护保活（EG_D）
+POWER_PIDF="$EGSC_DIR/power.pid"
+LAST_POWER_CHECK=0
 
 # 运行日志已按用户要求移除：glog 保留空实现，调用点无需改动且不写盘、不 fork
 glog() {
@@ -289,6 +295,44 @@ check_idle() {
     sh "$MODDIR/egsc_idle.sh" ensure >/dev/null 2>&1
 }
 
+# 自动接管服务（AutoSwitchService）保活：每 30 秒检查一次，服务被杀后拉起，
+# 恢复常驻通知、前台状态发布（刷新率/耗电归属）与耗电样本导入。
+check_auto_service() {
+    [ -f "$AUTO_ON" ] || return 0
+    _anow=$(date +%s)
+    [ $((_anow - LAST_AUTO_CHECK)) -lt 30 ] && return 0
+    LAST_AUTO_CHECK=$_anow
+    if dumpsys activity services "$PKG" 2>/dev/null | grep -q "AutoSwitchService"; then
+        return 0
+    fi
+    if pm path "$PKG" >/dev/null 2>&1; then
+        am start-foreground-service -n "$PKG/.AutoSwitchService" >/dev/null 2>&1 \
+            || am startservice -n "$PKG/.AutoSwitchService" >/dev/null 2>&1
+    fi
+    return 0
+}
+
+# 耗电采样守护（EG_D）保活：每 30 秒检查一次 pid，守护异常退出后重新拉起，
+# 避免 Scene 接管或系统清理期间耗电日志停止记录。
+check_power_daemon() {
+    [ -f "$MODDIR/egsc_power.sh" ] || return 0
+    _pnow=$(date +%s)
+    [ $((_pnow - LAST_POWER_CHECK)) -lt 30 ] && return 0
+    LAST_POWER_CHECK=$_pnow
+    _ppid=""
+    [ -f "$POWER_PIDF" ] && IFS= read -r _ppid < "$POWER_PIDF" 2>/dev/null
+    case "$_ppid" in ''|*[!0-9]*) _ppid="" ;; esac
+    if [ -n "$_ppid" ] && kill -0 "$_ppid" 2>/dev/null; then
+        return 0
+    fi
+    if [ -x "$EGSC_DIR/bin/EG_D" ]; then
+        EGSC_MODDIR="$MODDIR" "$EGSC_DIR/bin/EG_D" -s daemon < "$MODDIR/egsc_power.sh" >/dev/null 2>&1 &
+    else
+        EGSC_MODDIR="$MODDIR" sh "$MODDIR/egsc_power.sh" daemon >/dev/null 2>&1 &
+    fi
+    return 0
+}
+
 # 一轮检查（所有检测与修复逻辑都在这里；状态变化才写文件/记日志）
 check_once() {
     NEXT_SLEEP=$INTERVAL
@@ -299,6 +343,11 @@ check_once() {
     IFS=' .' read -r _up _upf < /proc/uptime 2>/dev/null
     case "${_up:-}" in ''|*[!0-9]*) _up=999 ;; esac
     [ "$_up" -lt 30 ] && return 0
+
+    # 无论无障碍保护开关状态如何，自动接管服务与耗电采样守护都需要保活
+    # （通知 / 前台状态 / 耗电导入 / 耗电日志采样）
+    check_auto_service
+    check_power_daemon
 
     if [ ! -f "$ON" ]; then
         [ "$LAST_STATE" = "on" ] && OFF_CHECKED=0
@@ -420,6 +469,8 @@ run_daemon() {
     OFF_CHECKED=0
     FAIL_STREAK=0
     LAST_HEAL=0
+    LAST_AUTO_CHECK=0
+    LAST_POWER_CHECK=0
     while [ -d "$MODDIR" ]; do
         check_once
         # 风驰等待窗口内每秒检测一次调速器（正常轮询间隔不动）

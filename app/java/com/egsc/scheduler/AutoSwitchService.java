@@ -107,6 +107,8 @@ public class AutoSwitchService extends Service {
     private String labelCache = null;
     private String lastNotifTitle = null;
     private String lastNotifText = null;
+    /** 仅功耗/温度/电量等数值变化时的最小刷新间隔：避免每秒 notify 引起通知闪烁 */
+    private long lastNotifBodyAt = 0L;
 
     /** 耗电统计：采样由模块守护 EG_D 独立完成（不依赖 App 前台），服务在跑时周期把守护样本增量导入统计库 */
     private static final long POWER_SYNC_MS = 10000L;
@@ -261,7 +263,7 @@ public class AutoSwitchService extends Service {
         }
     }
 
-    /** 周期刷新常驻通知：内容没变不发 notify，避免无谓唤醒系统通知栏 */
+    /** 周期刷新常驻通知：内容没变不发 notify；仅数值变化时最多每 2 秒刷新一次，标题变化立即刷新 */
     private void updateLiveNotification() {
         try {
             String mode = lastAppliedMode != null ? lastAppliedMode : currentMode();
@@ -270,7 +272,12 @@ public class AutoSwitchService extends Service {
             synchronized (notifLock) {
                 String title = notifTitleLocked();
                 String text = liveTextLocked(mode, profile);
-                if (title.equals(lastNotifTitle) && text.equals(lastNotifText)) return;
+                boolean titleChanged = !title.equals(lastNotifTitle);
+                boolean textChanged = !text.equals(lastNotifText);
+                if (!titleChanged && !textChanged) return;
+                long now = SystemClock.elapsedRealtime();
+                if (!titleChanged && lastNotifBodyAt > 0 && now - lastNotifBodyAt < 2000L) return;
+                lastNotifBodyAt = now;
                 n = buildNotificationLocked(mode, profile);
             }
             NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
@@ -789,6 +796,18 @@ public class AutoSwitchService extends Service {
     }
 
     @Override
+    public void onTaskRemoved(Intent rootIntent) {
+        super.onTaskRemoved(rootIntent);
+        // 最近任务被划掉时确保前台服务与通知继续存活（ColorOS 部分版本会顺带清理服务）
+        try {
+            Intent i = new Intent(getApplicationContext(), AutoSwitchService.class);
+            if (Build.VERSION.SDK_INT >= 26) startForegroundService(i);
+            else startService(i);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    @Override
     public void onDestroy() {
         alive = false;
         RUNNING = false;
@@ -800,7 +819,9 @@ public class AutoSwitchService extends Service {
             worker = null;
         }
         try {
-            stopForeground(STOP_FOREGROUND_REMOVE);
+            // 保留通知（不随服务销毁立即移除），避免系统回收服务时通知“掉一下又出现”；
+            // 服务重启后会复用同一通知 ID 继续更新，真正停用/卸载 App 时系统会清除通知
+            stopForeground(STOP_FOREGROUND_DETACH);
         } catch (Exception ignored) {
         }
         foregroundStarted = false;

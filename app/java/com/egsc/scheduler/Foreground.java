@@ -10,8 +10,9 @@ import java.util.Map;
 /**
  * 前台主应用识别。
  *
- * 主路径：KeepAliveService（无障碍）按 Kin AppSwitchService 逻辑维护主应用缓存
- * （事件触发 + 2 秒心跳重枚举，取面积最大的应用窗口，忽略小窗/画中画/输入法/系统窗口）。
+ * 主路径：KeepAliveService（无障碍）按 Scene 窗口判定维护主应用缓存
+ * （窗口类型过滤 + 焦点/面积规则 + 事件节流与 2 秒心跳，忽略小窗/画中画/输入法/系统窗口；
+ * 下拉状态栏、锁屏、切换过渡时保持上一个主应用）。
  * 无障碍不可用时：Root 轻量焦点探测（dumpsys window visible-apps mFocusedApp）；
  * 再不可用才回退 UsageStats（只认 RESUMED，不做 PAUSED 粘滞保留）。
  */

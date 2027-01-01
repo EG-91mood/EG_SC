@@ -57,6 +57,7 @@ public final class Module {
             i.gov = "walt";
             return i;
         }
+        boolean gotTakeover = false;
         for (String line : r.output.split("\n")) {
             line = line.trim();
             if (line.startsWith("P=")) {
@@ -72,6 +73,18 @@ public final class Module {
             } else if (line.startsWith("T=")) {
                 String t = line.substring(2).trim();
                 i.takeover = TAKEOVER_SCENE.equals(t) ? TAKEOVER_SCENE : TAKEOVER_APP;
+                gotTakeover = true;
+            }
+        }
+        if (!gotTakeover) {
+            // 主命令输出异常时单独读取一次接管标记，避免 Scene 接管被误判为本 App 接管
+            try {
+                RootShell.Result tr = RootShell.exec("cat /data/adb/EG_SC/takeover 2>/dev/null", 3);
+                if (tr != null && tr.output != null) {
+                    String t = tr.output.trim();
+                    i.takeover = TAKEOVER_SCENE.equals(t) ? TAKEOVER_SCENE : TAKEOVER_APP;
+                }
+            } catch (Throwable ignored) {
             }
         }
         i.base = Store.baseOf(i.variant);
@@ -122,7 +135,9 @@ public final class Module {
         String variant = b + ("conservative".equals(gov) ? "_conservative" : "_walt");
         String m = Store.isValidMode(mode) ? mode : Store.clampGlobal(b, mode);
         String pf = "game".equals(profile) ? "game" : "daily";
-        String cmd = "MOD=" + DIR + ";"
+        String cmd = "if [ \"$(cat /data/adb/EG_SC/takeover 2>/dev/null)\" = \"scene\" ]; "
+                + "then echo SCENE_TAKEOVER; exit 22; fi;"
+                + "MOD=" + DIR + ";"
                 + "[ -f $MOD/power_switch.sh ] || { echo NO_MODULE; exit 21; };"
                 + "printf '%s' '" + variant + "' > $MOD/variant;"
                 + "echo none > $MOD/mode;"
