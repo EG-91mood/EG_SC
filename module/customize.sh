@@ -4,7 +4,8 @@ ui_print "=============================================="
 ui_print '适配骁龙8E/8E5机型'
 ui_print '请保证手机使用原厂GPU降压'
 ui_print '在日用配置中调度自带全局日用线程'
-ui_print '日用配置统一：通用版与 ColorOS 专用版共用同一套（按 WALT / Conservative 调度器分两套，App 内可切换）'
+ui_print '日用配置统一：通用版与 ColorOS 专用版共用同一套（按 WALT / Conservative 调度器分两套）'
+ui_print '刷入时可选择：CPU 调速器 / 游戏配置版本 / 调度接管方式（60 秒未按键沿用上次）'
 ui_print '只区分通用版和 ColorOS 版游戏配置，可在 App 控制页随时切换'
 ui_print '--------------------------------------------------'
 
@@ -113,41 +114,71 @@ for _lf in "$EGSC_DIR"/*.log; do
 done
 rm -f $EGSC_DIR/*.log.tmp $MODPATH/debug.log $MODPATH/debug.log.tmp /data/adb/modules/EG_SC/debug.log 2>/dev/null
 
-# 升级时沿用上次选择的游戏配置版本（variant 持久化在 /data/adb/EG_SC/variant）
+# 读取上次选择（variant 持久化在 /data/adb/EG_SC/variant：<base>_<gov>）
 OLD_BASE=""
+OLD_GOV="walt"
 _old=$(cat $EGSC_DIR/variant 2>/dev/null | tr -d '\r\n')
 [ -z "$_old" ] && _old=$(cat $MODPATH/variant 2>/dev/null | tr -d '\r\n')
 case "$_old" in
     common*)  OLD_BASE=common ;;
     coloros*) OLD_BASE=coloros ;;
 esac
+case "$_old" in
+    *_conservative) OLD_GOV=conservative ;;
+    *) OLD_GOV=walt ;;
+esac
 
-BASE=""
-if [ -n "$OLD_BASE" ]; then
-    BASE=$OLD_BASE
+# 1) CPU 调速器（最高优先级：第一位询问）
+GOV=""
+if [ "$HAS_GETEVENT" = "1" ]; then
     ui_print ""
-    ui_print "沿用上次选择的游戏配置版本：$([ "$BASE" = "common" ] && echo 通用版 || echo ColorOS 专用版)"
-elif [ "$HAS_GETEVENT" = "1" ]; then
+    ui_print "=============================================="
+    ui_print "  选择 CPU 调速器"
+    ui_print "    音量上键  ->  WALT"
+    ui_print "    音量下键  ->  Conservative（保守）"
+    ui_print "  超时未按键沿用上次：$([ "$OLD_GOV" = "conservative" ] && echo "Conservative（保守）" || echo "WALT")"
+    ui_print "=============================================="
+    ui_print ""
+    _key=$(wait_volumekey 60)
+    case "$_key" in
+        up)      GOV=walt ;;
+        down)    GOV=conservative ;;
+        timeout) GOV=$OLD_GOV ;;
+    esac
+fi
+if [ -z "$GOV" ]; then
+    GOV=$OLD_GOV
+fi
+ui_print "CPU 调速器已选择：$([ "$GOV" = "conservative" ] && echo "Conservative（保守）" || echo "WALT")"
+
+# 2) 游戏配置版本
+BASE=""
+if [ "$HAS_GETEVENT" = "1" ]; then
     ui_print ""
     ui_print "=============================================="
     ui_print "  选择游戏配置版本（按对应音量键，日用配置已统一）"
     ui_print "    音量上键  ->  通用版"
     ui_print "    音量下键  ->  ColorOS 专用版"
+    ui_print "  超时未按键沿用上次：$([ "$OLD_BASE" = "common" ] && echo "通用版" || echo "ColorOS 专用版")"
     ui_print "=============================================="
     ui_print ""
     _key=$(wait_volumekey 60)
     case "$_key" in
-        up)   BASE=common ;;
-        down) BASE=coloros ;;
+        up)      BASE=common ;;
+        down)    BASE=coloros ;;
+        timeout) BASE=${OLD_BASE:-coloros} ;;
     esac
 fi
 if [ -z "$BASE" ]; then
-    BASE=coloros
-    ui_print "未检测到音量键，游戏配置版本默认：ColorOS 专用版"
-elif [ "$BASE" = "common" ]; then
-    ui_print "游戏配置版本已选择：通用版"
+    if [ -n "$OLD_BASE" ]; then
+        BASE=$OLD_BASE
+        ui_print "未检测到音量键，游戏配置版本沿用上次：$([ "$BASE" = "common" ] && echo 通用版 || echo ColorOS 专用版)"
+    else
+        BASE=coloros
+        ui_print "未检测到音量键，游戏配置版本默认：ColorOS 专用版"
+    fi
 else
-    ui_print "游戏配置版本已选择：ColorOS 专用版"
+    ui_print "游戏配置版本已选择：$([ "$BASE" = "common" ] && echo 通用版 || echo ColorOS 专用版)"
 fi
 
 # 接管方式：app = 本 App 接管（默认）；scene = Scene 接管（生成 /data/powercfg.sh 供 Scene 调档）
@@ -185,8 +216,8 @@ else
     ui_print "调度接管方式：本 App 接管"
 fi
 
-# 调速器固定为 walt（不再询问）
-VARIANT="${BASE}_walt"
+# 组合 variant：游戏配置版本 + 调速器
+VARIANT="${BASE}_${GOV}"
 ui_print ""
 ui_print "最终配置：$VARIANT ($soc_model)"
 
