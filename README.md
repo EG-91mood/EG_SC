@@ -1,6 +1,6 @@
 # EG_SC 调度
 
-**当前版本：1.0** ｜ 适用于 **骁龙 8 Elite / 8 Elite Gen 5（SM8850 / SM8750 / SM8750P）**
+适用于 **骁龙 8 Elite / 8 Elite Gen 5（SM8850 / SM8750 / SM8750P）**
 
 EG_SC 是一套面向 ColorOS / 一加 / OPPO 骁龙 8 Elite 系列机型的性能调度方案，由 **Magisk / KernelSU / APatch 模块** 与 **内置配置 App** 组成：
 
