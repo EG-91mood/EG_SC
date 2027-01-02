@@ -156,13 +156,13 @@ if [ "$req" = "idle" ]; then
     exit 0
 fi
 
-# ---------- 风驰模式：先放开调度全部限制、恢复官方；60 秒内识别到 SCX/hmbird 切换再接管 ----------
+# ---------- 风驰模式：先放开调度全部限制、恢复官方；40 秒内识别到 SCX/hmbird 切换再接管 ----------
 # 仅 ColorOS 游戏配置的「限频风驰」（powersave）与「原版增强风驰」（balance）：
 #   1) 进入该应用时先 release_official（频率/核心/cpuset/uclamp/GPU 恢复到官方放开状态，
 #      调速器恢复官方 WALT 默认），并写等待状态 fengchi.wait；
-#   2) egsc_guard.sh 在 60 秒内每秒检测调速器是否切到 scx / hmbird：
+#   2) egsc_guard.sh 在 40 秒内每秒检测调速器是否切到 scx / hmbird：
 #        - 识别到 → 以 EGSC_FENGCHI_TAKEOVER=1 调本脚本应用该档配置，正式接管；
-#        - 60 秒内未切换 → 自动让「原版 Walt 调度」（本脚本 performance 档）接管。
+#        - 40 秒内未切换 → 自动让「原版 Walt 调度」（本脚本 performance 档）接管。
 FENGCHI_WAIT="$EGSC_DIR/fengchi.wait"
 
 is_fengchi_req=0

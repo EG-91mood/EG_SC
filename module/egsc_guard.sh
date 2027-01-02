@@ -173,13 +173,13 @@ remove_ours() {
 # ---------- 风驰等待任务（ColorOS 游戏配置：限频风驰 / 原版增强风驰） ----------
 # 由 power_switch.sh 写入 /data/adb/EG_SC/fengchi.wait：
 #   "<mode> <startUptimeSec> <variant>"
-# 60 秒内每秒检测 CPU 调速器是否已被官方风驰切到 scx 或 hmbird：
+# 40 秒内每秒检测 CPU 调速器是否已被官方风驰切到 scx 或 hmbird：
 #   - 识别到 → 以 EGSC_FENGCHI_TAKEOVER=1 调用 power_switch.sh 应用该档配置正式接管；
-#   - 60 秒内未切换 → 自动让「原版 Walt 调度」（ColorOS 游戏配置 performance 档）接管；
+#   - 40 秒内未切换 → 自动让「原版 Walt 调度」（ColorOS 游戏配置 performance 档）接管；
 #   - 等待期间 run_daemon 会把轮询间隔压到 1 秒（每秒检查一次调速器）。
 FENGCHI_WAIT="$EGSC_DIR/fengchi.wait"
 FENGCHI_STATE="$EGSC_DIR/fengchi.state"
-FENGCHI_TIMEOUT=60
+FENGCHI_TIMEOUT=40
 
 fengchi_gov_ready() {
     for _gf in /sys/devices/system/cpu/cpufreq/policy*/scaling_governor; do
@@ -222,7 +222,7 @@ check_fengchi() {
         return 0
     fi
     if [ "$_fage" -ge "$FENGCHI_TIMEOUT" ]; then
-        # 60 秒内未识别到 scx / hmbird：自动回退「原版 Walt 调度」接管
+        # 40 秒内未识别到 scx / hmbird：自动回退「原版 Walt 调度」接管
         rm -f "$FENGCHI_WAIT" 2>/dev/null
         echo "timeout $_fm $_fnow walt" > "$FENGCHI_STATE" 2>/dev/null
         chmod 644 "$FENGCHI_STATE" 2>/dev/null
